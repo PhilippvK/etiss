@@ -185,6 +185,10 @@ etiss_int64 semihostingCall(ETISS_CPU *const cpu, ETISS_System *const etissSyste
             std::vector<etiss_uint8> buffer = semihostReadSystemMemory(etissSystem, address, count);
 
             size_t num_written = fwrite(buffer.data(), 1, count, file);
+            // Interactive microTVM RPC waits for these bytes before sending its
+            // next request. stdout is fully buffered when connected to a pipe.
+            if ((file == stdout || file == stderr) && fflush(file) != 0)
+                return count;
             return count - num_written;
         }
         case SYS_READ:

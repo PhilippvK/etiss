@@ -125,6 +125,7 @@ Translation::Translation(std::shared_ptr<etiss::CPUArch> &arch, std::shared_ptr<
     , cpu_(cpu)
     , plugins_array_(0)
     , plugins_handle_array_(0)
+    , plugins_handle_array_storage_(0)
     , mis_(0)
 #if ETISS_TRANSLATOR_STAT
     , next_count_(0)
@@ -140,7 +141,7 @@ Translation::~Translation()
 {
     unloadBlocks(0, (uint64_t)((int64_t)-1));
     delete[] plugins_array_;
-    delete[] plugins_handle_array_;
+    delete[] plugins_handle_array_storage_;
     delete mis_;
 }
 
@@ -148,8 +149,9 @@ void **Translation::init()
 {
     delete[] plugins_array_;
     plugins_array_ = 0;
-    delete[] plugins_handle_array_;
+    delete[] plugins_handle_array_storage_;
     plugins_handle_array_ = 0;
+    plugins_handle_array_storage_ = 0;
     delete mis_;
     mis_ = 0;
 
@@ -183,7 +185,11 @@ void **Translation::init()
     // Build up the plugin lists
     plugins_array_ = new etiss::TranslationPlugin *[tmpl.size() + 1];
     plugins_array_[tmpl.size()] = nullptr;
-    plugins_handle_array_ = new void *[tmpl.size()];
+    // Preserve every plug-in's opaque JIT handle and index. CSR helpers need the
+    // actual TranslationPlugin objects, not arbitrary getPluginHandle() values.
+    plugins_handle_array_storage_ = new void *[tmpl.size() + 2];
+    plugins_handle_array_storage_[0] = plugins_array_;
+    plugins_handle_array_ = plugins_handle_array_storage_ + 1;
     plugins_array_size_ = tmpl.size();
 
     for (size_t i = 0; i < tmpl.size(); i++)
@@ -198,6 +204,7 @@ void **Translation::init()
         */
         plugins_array_[i]->pointerCode = std::string("(plugin_pointers[") + toString(i) + "])";
     }
+    plugins_handle_array_[tmpl.size()] = 0;
 
     // Call the function initInstrSet for all translation plugins
     for (size_t i = 0; i < tmpl.size(); i++)
@@ -217,8 +224,9 @@ void **Translation::init()
         etiss::log(etiss::ERROR, "Failed to compile instruction set");
         delete[] plugins_array_;
         plugins_array_ = 0;
-        delete[] plugins_handle_array_;
+        delete[] plugins_handle_array_storage_;
         plugins_handle_array_ = 0;
+        plugins_handle_array_storage_ = 0;
         delete mis_;
         mis_ = 0;
     }

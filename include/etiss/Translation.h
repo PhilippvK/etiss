@@ -130,6 +130,7 @@ class Translation
     ETISS_CPU &cpu_;
     etiss::TranslationPlugin **plugins_array_;
     void **plugins_handle_array_;
+    void **plugins_handle_array_storage_; // Owns a typed-list prefix plus unchanged JIT handles.
     size_t plugins_array_size_;
 
     /**
