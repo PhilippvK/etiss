@@ -1,0 +1,54 @@
+# Generated on Tue, 15 Dec 2026 14:43:40 +0100.
+#
+# This file contains the CMake build info for the RV32IMACFDOpenASIP_diss core architecture.
+
+PROJECT(RV32IMACFDOpenASIP_diss)
+FIND_PACKAGE(ETISS)
+
+SET(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+SET(CMAKE_INSTALL_RPATH "\$ORIGIN/../../include/jit/etiss/jit")
+
+ADD_LIBRARY(${PROJECT_NAME} SHARED
+	RV32IMACFDOpenASIP_dissArch.cpp
+	RV32IMACFDOpenASIP_dissArchLib.cpp
+	RV32IMACFDOpenASIP_dissArchSpecificImp.cpp
+	RV32IMACFDOpenASIP_dissFuncs.c
+	RV32IMACFDOpenASIP_dissInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32IInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32ICInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32MInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32FInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32FCInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32DInstr.cpp
+	RV32IMACFDOpenASIP_diss_RV32DCInstr.cpp
+	RV32IMACFDOpenASIP_diss_ZifenceiInstr.cpp
+	RV32IMACFDOpenASIP_diss_OpenASIP_dissInstr.cpp
+	RV32IMACFDOpenASIP_diss_tum_csrInstr.cpp
+	RV32IMACFDOpenASIP_diss_tum_retInstr.cpp
+	RV32IMACFDOpenASIP_diss_tum_semihostingInstr.cpp
+)
+
+IF(ETISS_BINARY_DIR)
+	ADD_CUSTOM_COMMAND(
+		TARGET ${PROJECT_NAME} POST_BUILD
+		COMMAND ${CMAKE_COMMAND} -E copy
+			"${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Funcs.h"
+			"${ETISS_BINARY_DIR}/include/jit/Arch/${PROJECT_NAME}"
+	)
+ENDIF()
+INSTALL(FILES "${CMAKE_CURRENT_LIST_DIR}/${PROJECT_NAME}Funcs.h" DESTINATION "include/jit/Arch/${PROJECT_NAME}")
+
+# handle gdbserver xml files
+IF(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/xml")
+	ADD_CUSTOM_TARGET(copy_${PROJECT_NAME}_xml ALL
+		COMMAND ${CMAKE_COMMAND} -E make_directory
+			"${CMAKE_CURRENT_LIST_DIR}/xml"
+		COMMAND ${CMAKE_COMMAND} -E copy_directory
+			"${CMAKE_CURRENT_LIST_DIR}/xml"
+			"${ETISS_BINARY_DIR}/xml/${PROJECT_NAME}"
+	)
+	ADD_DEPENDENCIES(${PROJECT_NAME} copy_${PROJECT_NAME}_xml)
+	INSTALL(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/xml/ DESTINATION xml/${PROJECT_NAME})
+ENDIF()
+
+ETISSPluginArch(${PROJECT_NAME})
